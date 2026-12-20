@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Clear days counter</title>
+<meta name="claude:search" content="A full-screen count-up timer showing days, hours, minutes and seconds since a chosen start date. A dawn landscape with hills and a rising sun sits behind the big day count, with a daily reason, money saved, longest streak, milestone progress, and a reset control. Similar to a sobriety counter or streak tracker.">
+<meta name="theme-color" content="#0c2f33">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--sky1:light-dark(#7cc4c0,#0c2f33);--sky2:light-dark(#fde0c2,#2f5552);--glow:light-dark(#ffcf9a,#e9a070);
+--h1:light-dark(#8fb98a,#2d5a45);--h2:light-dark(#5f9670,#1f4636);--h3:light-dark(#3d7357,#143428);
+--sun:light-dark(#ffb84d,#ffd27a);--ink:light-dark(#10302c,#f2efe6);--soft:light-dark(#2f5650,#b9cfc6);
+--bg:light-dark(#3d7357,#0e2a20);--card:light-dark(#ffffffcc,#ffffff12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip}
+main{min-height:100%;display:flex;flex-direction:column}
+.hero{position:relative;flex:1 0 auto;min-height:68vh;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden;
+padding:calc(env(safe-area-inset-top,0px) + 7vh) max(5vw,16px,env(safe-area-inset-right,0px)) 0 max(5vw,16px,env(safe-area-inset-left,0px))}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.hero>*:not(svg){position:relative;z-index:1}
+.lbl{font-size:16px;font-weight:600;margin:0}
+.days{font-weight:700;font-size:clamp(96px,30vw,200px);line-height:.95;margin:.08em 0 0;font-variant-numeric:tabular-nums}
+.unit{font-size:clamp(20px,5vw,30px);font-weight:300;margin:0 0 .6em}
+.clock{display:flex;gap:10px;justify-content:center}
+.clock div{background:var(--card);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:14px;padding:10px 0;width:clamp(76px,22vw,104px)}
+.clock b{display:block;font-size:clamp(26px,7vw,36px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.clock span{font-size:13px;color:var(--soft)}
+.since{font-size:14px;color:var(--soft);margin:14px 0 0}
+.low{background:var(--h3);color:#f2efe6;padding:24px max(5vw,16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(5vw,16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:560px;margin:0 auto}
+.why{font-size:17px;line-height:1.45;margin:0 0 22px;padding-left:14px;border-left:3px solid #ffd27a}
+.why small{display:block;font-size:13px;color:#cfe0d6;margin-bottom:2px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:24px}
+.stats div{background:#ffffff12;border-radius:14px;padding:12px 14px}
+.stats b{display:block;font-size:clamp(24px,7vw,30px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.stats span{font-size:13px;color:#cfe0d6}
+.stats .money b{color:#ffd27a}
+.next{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
+.next h2{font-size:18px;font-weight:600;margin:0}
+.next span{font-size:14px;color:#cfe0d6}
+.bar{height:10px;border-radius:6px;background:#ffffff22;overflow:hidden}
+.bar i{display:block;height:100%;background:#ffd27a;border-radius:6px;transition:width 1s linear}
+ol{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+li{border-radius:12px;padding:10px 6px;text-align:center;background:#ffffff10;font-size:13px;color:#cfe0d6}
+li b{display:block;font-size:17px;color:#f2efe6}
+li.done{background:#ffd27a;color:#3a2a10}li.done b{color:#2a1d08}
+button{font:inherit;font-size:15px;min-height:44px;border-radius:12px;border:0;padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+.tog{display:block;margin:28px auto 0;background:transparent;color:#cfe0d6;text-decoration:underline;text-underline-offset:3px}
+.panel{margin-top:12px;background:#00000026;border-radius:16px;padding:16px}
+.panel label{display:block;font-size:14px;color:#cfe0d6;margin-bottom:6px}
+.panel input{font:inherit;font-size:16px;width:100%;min-height:44px;border-radius:10px;border:1px solid #ffffff40;background:#ffffff14;color:#f2efe6;padding:0 12px;color-scheme:dark}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pri{background:#ffd27a;color:#2a1d08;font-weight:600}
+.sec{background:#ffffff1f;color:#f2efe6}
+.warn{background:#e8795a;color:#2a1208;font-weight:600}
+.note{font-size:13px;color:#cfe0d6;margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<section class="hero">
+<svg viewBox="0 0 400 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
+<radialGradient id="gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="var(--glow)" stop-opacity=".75"/><stop offset="1" stop-color="var(--glow)" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="400" height="600" fill="url(#sk)"/>
+<g id="sun"><circle cx="335" cy="0" r="110" fill="url(#gl)"/><circle cx="335" cy="0" r="30" fill="var(--sun)"/></g>
+<path d="M0 470 C70 430 130 440 190 460 S320 420 400 440 V600 H0Z" fill="var(--h1)"/>
+<path d="M0 520 C90 480 170 500 240 515 S350 490 400 500 V600 H0Z" fill="var(--h2)"/>
+<path d="M0 560 C110 535 220 545 400 550 V600 H0Z" fill="var(--h3)"/>
+</svg>
+<p class="lbl">Cannabis-free for</p>
+<p class="days" id="d">0</p>
+<p class="unit" id="du">days</p>
+<div class="clock">
+<div><b id="h">00</b><span>hours</span></div>
+<div><b id="m">00</b><span>minutes</span></div>
+<div><b id="s">00</b><span>seconds</span></div>
+</div>
+<p class="since" id="since">Since Wed, Dec 16, 2026, 10:00 PM</p>
+</section>
+<section class="low"><div class="wrap">
+<p class="why"><small id="wl">Today's reason</small><span id="why"></span></p>
+<div class="stats">
+<div class="money"><b id="cash">$0.00</b><span>kept in your pocket</span></div>
+<div><b id="best">0 days</b><span>longest streak</span></div>
+</div>
+<div class="next"><h2 id="nt">Next: 1 week</h2><span id="nl"></span></div>
+<div class="bar"><i id="pb" style="width:0"></i></div>
+<ol id="ms"></ol>
+<button class="tog" id="tog" type="button" aria-expanded="false" aria-controls="panel">Reset or change start date</button>
+<div class="panel" id="panel" hidden>
+<label for="nd">Start date and time</label>
+<input type="datetime-local" id="nd">
+<div class="row">
+<button class="pri" id="save" type="button">Save start date</button>
+<button class="warn" id="now" type="button">Start over from now</button>
+</div>
+<p class="note" id="msg">Your longest streak is kept when you reset.</p>
+</div>
+</div></section>
+</main>
+<script>{
+const DEF=new Date('2026-12-16T22:00:00-06:00').getTime(),D=864e5,PER_MS=125*12/365.25/D;
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let start=+get('cd.start')||DEF,best=+get('cd.best')||0;
+const ms=[[1,'1','day'],[3,'3','days'],[7,'1','week'],[14,'2','weeks'],[30,'30','days'],[60,'60','days'],[90,'90','days'],[180,'6','months'],[365,'1','year'],[730,'2','years'],[1095,'3','years'],[1825,'5','years']];
+const early=[
+'Day one is the hardest one. You\'re already in it.',
+'Irritability and rough sleep usually peak in the first few days. It passes.',
+'Withdrawal tends to peak somewhere around days 2 to 6. You\'re riding it out.',
+'You can\'t live high 24/7 anymore. This is what the other way feels like.',
+'Your lungs are getting a break from smoke every single hour now.',
+'Vivid dreams are common right now. That\'s REM sleep coming back.',
+'Almost a week. Cravings come in waves, and waves pass in minutes.'];
+const marks={7:'One week. The roughest stretch of withdrawal is usually behind you.',14:'Two weeks. Sleep usually keeps settling from here.',30:'One month. Thirty days of lungs without smoke.',60:'Two months. A clear head is starting to feel normal.',90:'Ninety days. This is a habit now, not a fight.',180:'Six months. Look how far you\'ve come.',365:'One year. Every single day of it, yours.'};
+const pool=[
+'You can\'t live high 24/7 anymore. Today you didn\'t have to.',
+'Lungs hurty no more. Coughing and phlegm usually ease over the first weeks.',
+'A clear head, every hour of the day. That\'s the point.',
+'Every craving you ride out makes the next one a little weaker.',
+'Focus and short-term memory tend to sharpen with time off.',
+'Breathing easy is worth more than any session.',
+'Being fully here is the trade. It\'s a good one.',
+'Bored isn\'t a reason. Stressed isn\'t a reason. You\'ve got this.',
+'Your lungs are healing a little more every day you don\'t smoke.',
+'The money stays. The clear head stays. You stay.'];
+const reason=d=>marks[d]||(d<early.length?early[d]:pool[(d-early.length)%pool.length]);
+const $=id=>document.getElementById(id),p=n=>String(n).padStart(2,'0');
+const dn=n=>n+(n===1?' day':' days');
+const fmt=t=>new Date(t).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+const local=t=>{const d=new Date(t);return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
+const sun=$('sun');let last=-1,lastDay=-1;
+function tick(){
+ const e=Math.max(0,Date.now()-start),days=Math.floor(e/D);
+ $('d').textContent=days;$('du').textContent=days===1?'day':'days';
+ $('h').textContent=p(Math.floor(e/36e5)%24);$('m').textContent=p(Math.floor(e/6e4)%60);$('s').textContent=p(Math.floor(e/1e3)%60);
+ $('cash').textContent='$'+(e*PER_MS).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ $('best').textContent=dn(Math.floor(Math.max(best,e)/D));
+ if(days!==lastDay){lastDay=days;$('why').textContent=reason(days);$('wl').textContent=marks[days]?'Milestone':'Today\'s reason'}
+ const i=ms.findIndex(x=>x[0]*D>e),nx=ms[i]||ms[ms.length-1],pv=i>0?ms[i-1][0]*D:0;
+ const f=i<0?1:(e-pv)/(nx[0]*D-pv);
+ $('pb').style.width=(f*100).toFixed(2)+'%';
+ $('nt').textContent=i<0?'Every milestone reached':'Next: '+nx[1]+' '+nx[2];
+ if(i>=0){const r=nx[0]*D-e,rd=Math.floor(r/D),rh=Math.floor(r/36e5)%24;$('nl').textContent=(rd?rd+'d ':'')+rh+'h to go'}else $('nl').textContent='';
+ sun.setAttribute('transform','translate(0,'+(480-f*130)+')');
+ const done=ms.filter(x=>x[0]*D<=e).length;
+ if(done!==last){last=done;const lo=Math.max(0,Math.min(done-2,ms.length-8));
+  $('ms').innerHTML=ms.slice(lo,lo+8).map(x=>`<li class="${x[0]*D<=e?'done':''}"><b>${x[1]}</b>${x[2]}</li>`).join('')}
+}
+function setStart(t,keepBest){
+ if(keepBest)best=Math.max(best,Date.now()-start);
+ start=t;set('cd.start',String(start));set('cd.best',String(best));
+ $('since').textContent='Since '+fmt(start);$('nd').value=local(start);last=-1;lastDay=-1;tick();
+}
+$('tog').onclick=()=>{const p=$('panel');p.hidden=!p.hidden;$('tog').setAttribute('aria-expanded',String(!p.hidden));$('nd').value=local(start)};
+$('save').onclick=()=>{
+ const t=new Date($('nd').value).getTime();
+ if(!t||t>Date.now()){$('msg').textContent='Pick a date and time that isn\'t in the future.';return}
+ setStart(t,false);$('msg').textContent='Start date saved.';
+};
+let armed=null;
+$('now').onclick=()=>{
+ if(!armed){$('now').textContent='Tap again to confirm';armed=setTimeout(()=>{armed=null;$('now').textContent='Start over from now'},4000);return}
+ clearTimeout(armed);armed=null;$('now').textContent='Start over from now';
+ setStart(Date.now(),true);$('msg').textContent='Fresh start. Your longest streak is saved.';
+};
+$('since').textContent='Since '+fmt(start);
+tick();setInterval(tick,1000);
+}</script>
+
+</body>
+</html>
